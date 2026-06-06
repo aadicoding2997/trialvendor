@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}RFQ Details - VendorBridge ERP{% endblock %}
+
+{% block page_header %}RFQ Detail View{% endblock %}
+
+{% block content %}
+<!-- Back link -->
+<div class="mb-3">
+    <a href="{{ url_for('rfq.index') }}" class="text-decoration-none small fw-semibold"><i class="fa-solid fa-arrow-left me-1"></i> Back to RFQ List</a>
+</div>
+
+<!-- Stepper Tracking -->
+<div class="card card-custom p-4 mb-4">
+    <div class="stepper">
+        <div class="step completed">
+            <div class="step-circle">1</div>
+            <div class="step-label">Draft</div>
+        </div>
+        <div class="step {% if rfq.status in ['Open', 'Under Review', 'Approved', 'PO Generated'] %}completed{% else %}active{% endif %}">
+            <div class="step-circle">2</div>
+            <div class="step-label">Published / Open</div>
+        </div>
+        <div class="step {% if rfq.status in ['Under Review', 'Approved', 'PO Generated'] %}completed{% elif rfq.status == 'Open' and quotes|length > 0 %}active{% endif %}">
+            <div class="step-circle">3</div>
+            <div class="step-label">Under Review</div>
+        </div>
+        <div class="step {% if rfq.status in ['Approved', 'PO Generated'] %}completed{% elif rfq.status == 'Approved' %}active{% endif %}">
+            <div class="step-circle">4</div>
+            <div class="step-label">Approved</div>
+        </div>
+        <div class="step {% if rfq.status == 'PO Generated' %}completed{% endif %}">
+            <div class="step-circle">5</div>
+            <div class="step-label">PO Generated</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Specs and Assigned Vendors -->
+    <div class="col-lg-6">
+        <!-- Specs -->
+        <div class="card card-custom p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+                <h5 class="fw-bold mb-0 text-dark">{{ rfq.title }}</h5>
+                <span class="badge badge-custom 
+                    {% if rfq.status == 'Open' %}bg-success
+                    {% elif rfq.status == 'Under Review' %}bg-warning text-dark
+                    {% elif rfq.status == 'PO Generated' %}bg-info text-dark
+                    {% elif rfq.status == 'Approved' %}bg-primary
+                    {% else %}bg-secondary{% endif %}">
+                    {{ rfq.status }}
+                </span>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-sm-6">
+                    <span class="text-muted small d-block">Quantity Required</span>
+                    <strong class="fs-5">{{ rfq.quantity }} units</strong>
+                </div>
+                <div class="col-sm-6">
+                    <span class="text-muted small d-block">Submission Deadline</span>
+                    <strong class="fs-5"><i class="fa-regular fa-calendar-times me-1 text-danger"></i> {{ rfq.deadline }}</strong>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <span class="text-muted small d-block mb-1">Detailed Specifications</span>
+                <div class="p-3 bg-light rounded text-dark border small" style="white-space: pre-line;">{{ rfq.description }}</div>
+            </div>
+
+            <div class="border-top pt-3">
+                <h6 class="fw-bold mb-2">Assigned Suppliers</h6>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for vendor in assigned_vendors_details %}
+                        <span class="badge bg-light text-dark border p-2">
+                            <i class="fa-solid fa-store text-muted me-1"></i> {{ vendor.company_name }}
+                            <small class="text-warning ms-1"><i class="fa-solid fa-star"></i> {{ vendor.rating }}</small>
+                        </span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Quotations Portal or Quotations Comparison -->
+    <div class="col-lg-6">
+        <!-- If Vendor, show Quote Submissions -->
+        {% if current_user.role == 'Vendor' %}
+            <div class="card card-custom p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="fa-solid fa-file-invoice-dollar text-primary me-2"></i>My Quotation Submission</h5>
+                
+                {% if has_quoted %}
+                    <div class="alert alert-success d-flex align-items-start gap-2 mb-3">
+                        <i class="fa-solid fa-circle-check fs-5 mt-1"></i>
+                        <div>
+                            <div class="fw-bold">Quotation Submitted</div>
+                            <div class="small">You have submitted a quotation of ₹{{ "{:,.2f}".format(vendor_quote.price) }} with a delivery timeline of {{ vendor_quote.delivery_days }} days.</div>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-light rounded border mb-3 small">
+                        <div class="mb-2"><strong>Quoted Price:</strong> ₹{{ "{:,.2f}".format(vendor_quote.price) }}</div>
+                        <div class="mb-2"><strong>Delivery Timeline:</strong> {{ vendor_quote.delivery_days }} days</div>
+                        <div class="mb-2"><strong>Notes:</strong> {{ vendor_quote.notes or 'None' }}</div>
+                        <div><strong>Quote Status:</strong> 
+                            <span class="badge badge-custom 
+                                {% if vendor_quote.status == 'Submitted' %}bg-warning text-dark
+                                {% elif vendor_quote.status == 'Selected' %}bg-primary
+                                {% elif vendor_quote.status == 'Approved' %}bg-success
+                                {% else %}bg-danger{% endif %}">
+                                {{ vendor_quote.status }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    {% if rfq.status == 'Open' %}
+                        <a href="{{ url_for('quotations.portal', rfq_id=rfq._id) }}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-pen me-1"></i> Edit Quotation</a>
+                    {% endif %}
+                {% else %}
+                    {% if rfq.status == 'Open' %}
+                        <div class="text-center py-5">
+                            <i class="fa-solid fa-envelope-open-text fs-1 mb-3 text-muted"></i>
+                            <h6>No Quotation Submitted</h6>
+                            <p class="small text-muted mb-4">Please submit your quotation before the deadline.</p>
+                            <a href="{{ url_for('quotations.portal', rfq_id=rfq._id) }}" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Submit Quotation Now</a>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-secondary py-3 text-center mb-0 small">
+                            <i class="fa-solid fa-circle-xmark me-2"></i> Submissions are closed for this RFQ (Status: {{ rfq.status }}).
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+        {% else %}
+            <!-- If internal user (Officer/Manager/Admin), show submitted quotes -->
+            <div class="card card-custom p-4 h-100">
+                <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+                    <h5 class="fw-bold mb-0">Quotations Received</h5>
+                    <span class="badge bg-primary">{{ quotes|length }} Received</span>
+                </div>
+
+                {% if quotes %}
+                    <div class="table-responsive mb-3">
+                        <table class="table table-hover table-custom mb-0 small">
+                            <thead>
+                                <tr>
+                                    <th>Supplier</th>
+                                    <th>Price</th>
+                                    <th>Delivery</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for q in quotes %}
+                                    <tr>
+                                        <td class="fw-semibold">{{ q.company_name }}</td>
+                                        <td class="fw-bold text-dark">₹{{ "{:,.2f}".format(q.price) }}</td>
+                                        <td>{{ q.delivery_days }} days</td>
+                                        <td>
+                                            <span class="badge badge-custom 
+                                                {% if q.status == 'Submitted' %}bg-warning text-dark
+                                                {% elif q.status == 'Selected' %}bg-primary
+                                                {% elif q.status == 'Approved' %}bg-success
+                                                {% else %}bg-danger{% endif %}">
+                                                {{ q.status }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if current_user.role == 'Procurement Officer' and rfq.status in ['Open', 'Under Review'] %}
+                        <div class="text-end">
+                            <a href="{{ url_for('quotations.compare', rfq_id=rfq._id) }}" class="btn btn-primary d-flex align-items-center gap-2 ms-auto" style="width: fit-content;">
+                                <i class="fa-solid fa-code-compare"></i> Compare Quotations Side-by-Side
+                            </a>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fa-solid fa-box-open fs-2 mb-3 text-secondary"></i>
+                        <h6>No Quotations Submitted Yet</h6>
+                        <p class="small">Seeded or assigned vendors have not sent any bids for this RFQ request.</p>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

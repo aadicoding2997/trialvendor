@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Purchase Order Details - VendorBridge ERP{% endblock %}
+
+{% block page_header %}Purchase Order Details{% endblock %}
+
+{% block content %}
+<div class="mb-3 no-print">
+    <a href="{{ url_for('po_invoice.index_po') }}" class="text-decoration-none small fw-semibold"><i class="fa-solid fa-arrow-left me-1"></i> Back to PO List</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <!-- PO Header & Utility Actions -->
+        <div class="d-flex align-items-center justify-content-between mb-3 no-print">
+            <h5 class="fw-bold mb-0">Legal Purchase Agreement</h5>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-1" onclick="printDocument();">
+                    <i class="fa-solid fa-print"></i> Print PO
+                </button>
+                
+                {% if po.status == 'Sent' and current_user.role in ['Procurement Officer', 'Vendor'] %}
+                    <a href="{{ url_for('po_invoice.generate_invoice', po_id=po._id) }}" class="btn btn-primary d-flex align-items-center gap-1">
+                        <i class="fa-solid fa-file-invoice"></i> Generate Invoice
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Printable PO Card -->
+        <div class="card card-custom p-5 bg-white border">
+            <!-- ERP Letterhead -->
+            <div class="row mb-5 border-bottom pb-4 align-items-center">
+                <div class="col-sm-6">
+                    <h3 class="fw-bold text-primary mb-1"><i class="fa-solid fa-bridge"></i> VendorBridge</h3>
+                    <span class="text-muted small">Procurement & ERP Operations</span>
+                </div>
+                <div class="col-sm-6 text-sm-end">
+                    <h4 class="fw-bold text-dark mb-0">PURCHASE ORDER</h4>
+                    <span class="text-secondary font-monospace fw-semibold">{{ po.po_number }}</span>
+                </div>
+            </div>
+
+            <!-- Meta Data (Dates / Vendors) -->
+            <div class="row mb-5">
+                <div class="col-sm-6">
+                    <span class="text-muted small d-block mb-1">ISSUED BY</span>
+                    <strong class="text-dark">VendorBridge Inc.</strong>
+                    <div class="small text-secondary">
+                        Sector 62, Electronic City<br>
+                        Noida, UP - 201301<br>
+                        procurement@vendorbridge.com
+                    </div>
+                </div>
+                <div class="col-sm-6 text-sm-end">
+                    <span class="text-muted small d-block mb-1">VENDOR</span>
+                    <strong class="text-dark">{{ po.vendor }}</strong>
+                    <div class="small text-secondary">
+                        Seeded Supplier Profile<br>
+                        Contact Ref: GST Verified
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Specs -->
+            <div class="bg-light p-3 rounded mb-4">
+                <div class="row">
+                    <div class="col-6 col-sm-3 mb-2">
+                        <span class="text-muted small d-block">PO DATE</span>
+                        <strong class="small text-dark">{{ po.created_at.strftime('%d %b %Y') if po.created_at else 'N/A' }}</strong>
+                    </div>
+                    <div class="col-6 col-sm-3 mb-2">
+                        <span class="text-muted small d-block">PAYMENT TERMS</span>
+                        <strong class="small text-dark">Net 30 Days</strong>
+                    </div>
+                    <div class="col-6 col-sm-3 mb-2">
+                        <span class="text-muted small d-block">SHIPPING METHOD</span>
+                        <strong class="small text-dark">Standard Delivery</strong>
+                    </div>
+                    <div class="col-6 col-sm-3 mb-2">
+                        <span class="text-muted small d-block">STATUS</span>
+                        <span class="badge badge-custom 
+                            {% if po.status == 'Draft' %}bg-secondary
+                            {% elif po.status == 'Sent' %}bg-primary
+                            {% else %}bg-success{% endif %}">
+                            {{ po.status }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table of Items -->
+            <div class="table-responsive mb-4">
+                <table class="table border">
+                    <thead class="table-light text-uppercase small fw-bold">
+                        <tr>
+                            <th>Item Description</th>
+                            <th class="text-end" style="width: 120px;">Qty</th>
+                            <th class="text-end" style="width: 160px;">Total Bid Price</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-dark">{{ rfq.title if rfq else 'Procured Items' }}</div>
+                                <div class="small text-secondary">{{ rfq.description[:120] if rfq else '' }}...</div>
+                            </td>
+                            <td class="text-end fw-semibold">{{ rfq.quantity if rfq else 1 }}</td>
+                            <td class="text-end fw-bold text-dark">₹{{ "{:,.2f}".format(po.amount) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Total Box -->
+            <div class="row justify-content-end mb-5">
+                <div class="col-sm-5 text-end">
+                    <div class="border-top pt-3">
+                        <h5 class="fw-bold text-dark mb-0">Total: ₹{{ "{:,.2f}".format(po.amount) }}</h5>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Signatures -->
+            <div class="row mt-5 pt-4 border-top">
+                <div class="col-6">
+                    <div class="small text-muted mb-5">Prepared By</div>
+                    <div class="border-bottom w-70 mb-1" style="height: 1px;"></div>
+                    <div class="fw-bold small text-dark">Procurement Officer</div>
+                </div>
+                <div class="col-6 text-end">
+                    <div class="small text-muted mb-5">Authorized Signature</div>
+                    <div class="border-bottom w-70 ms-auto mb-1" style="height: 1px;"></div>
+                    <div class="fw-bold small text-dark">Finance Manager</div>
+                </div>
+            </div>
+            
+            <!-- Link to Invoice if invoiced -->
+            {% if invoice %}
+                <div class="alert alert-info py-2 mt-4 text-center mb-0 small no-print">
+                    <i class="fa-solid fa-receipt me-2"></i> This PO has been Invoiced (Invoice No: <strong>{{ invoice.invoice_number }}</strong>).
+                    <a href="{{ url_for('po_invoice.detail_invoice', invoice_id=invoice._id) }}" class="fw-bold text-decoration-none ms-2">View Invoice</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

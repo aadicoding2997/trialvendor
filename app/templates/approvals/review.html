@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Review Quotation - VendorBridge ERP{% endblock %}
+
+{% block page_header %}Evaluate Procurement Request{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('approvals.index') }}" class="text-decoration-none small fw-semibold"><i class="fa-solid fa-arrow-left me-1"></i> Back to Approvals</a>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Details -->
+    <div class="col-lg-7">
+        <div class="card card-custom p-4 h-100">
+            <h5 class="fw-bold mb-3 border-bottom pb-2">Procurement Specifications</h5>
+            
+            <div class="row mb-3">
+                <div class="col-sm-6">
+                    <span class="text-muted small d-block">RFQ Title</span>
+                    <strong class="text-dark">{{ rfq.title }}</strong>
+                </div>
+                <div class="col-sm-6">
+                    <span class="text-muted small d-block">Quantity Requested</span>
+                    <strong class="text-dark">{{ rfq.quantity }} units</strong>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <span class="text-muted small d-block mb-1">Specifications</span>
+                <div class="p-3 bg-light rounded border text-dark small" style="white-space: pre-line;">{{ rfq.description }}</div>
+            </div>
+
+            <h5 class="fw-bold mb-3 border-bottom pb-2 mt-4">Supplier Quote details</h5>
+            
+            <div class="row mb-3">
+                <div class="col-sm-6">
+                    <span class="text-muted small d-block">Vendor Company</span>
+                    <strong class="text-dark">{{ vendor.company_name }}</strong>
+                    <div class="small text-warning"><i class="fa-solid fa-star"></i> {{ vendor.rating }}/5 Supplier Rating</div>
+                </div>
+                <div class="col-sm-6">
+                    <span class="text-muted small d-block">Bid price (Subtotal)</span>
+                    <strong class="text-primary fs-5">₹{{ "{:,.2f}".format(quote.price) }}</strong>
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-sm-6">
+                    <span class="text-muted small d-block">Delivery Lead Time</span>
+                    <strong class="text-dark">{{ quote.delivery_days }} calendar days</strong>
+                </div>
+                <div class="col-sm-6">
+                    <span class="text-muted small d-block">Date Submitted</span>
+                    <span class="small text-dark">{{ quote.submitted_at.strftime('%d %b %Y, %H:%M') if quote.submitted_at else 'N/A' }}</span>
+                </div>
+            </div>
+
+            <div>
+                <span class="text-muted small d-block mb-1">Vendor Remarks</span>
+                <div class="p-3 bg-white rounded border text-secondary small">{{ quote.notes or 'No remarks provided.' }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Form -->
+    <div class="col-lg-5">
+        <div class="card card-custom p-4 h-100">
+            <h5 class="fw-bold mb-4 text-dark"><i class="fa-solid fa-gavel text-primary me-2"></i>Evaluate Bid Option</h5>
+            
+            <form action="{{ url_for('approvals.review', approval_id=approval._id) }}" method="POST">
+                <div class="mb-4">
+                    <label for="remarks" class="form-label small fw-semibold">Approval/Rejection Remarks *</label>
+                    <textarea class="form-control" id="remarks" name="remarks" rows="6" required placeholder="Provide justification or feedback for this decision..."></textarea>
+                    <div class="form-text small">Remarks will be logged in the activity timeline and stored in the database.</div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" name="action" value="Reject" class="btn btn-danger flex-fill py-2 fw-semibold" onsubmit="return confirm('Confirm rejection?');">
+                        <i class="fa-solid fa-xmark me-1"></i> Reject Bid
+                    </button>
+                    <button type="submit" name="action" value="Approve" class="btn btn-success flex-fill py-2 fw-semibold" onsubmit="return confirm('Confirm approval?');">
+                        <i class="fa-solid fa-check me-1"></i> Approve & Issue PO
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

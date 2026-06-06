@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Create RFQ - VendorBridge ERP{% endblock %}
+
+{% block page_header %}Create RFQ{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card card-custom p-4">
+            <h5 class="fw-bold mb-4"><i class="fa-solid fa-file-signature text-primary me-2"></i>New Request for Quotation</h5>
+            
+            <form action="{{ url_for('rfq.create') }}" method="POST">
+                <div class="mb-3">
+                    <label for="title" class="form-label small fw-semibold">RFQ Title *</label>
+                    <input type="text" class="form-control" id="title" name="title" required placeholder="e.g. Ergonomic Office Chairs Procurement">
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="quantity" class="form-label small fw-semibold">Quantity Required *</label>
+                        <input type="number" min="1" class="form-control" id="quantity" name="quantity" required placeholder="e.g. 50">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="deadline" class="form-label small fw-semibold">Submission Deadline *</label>
+                        <input type="date" class="form-control" id="deadline" name="deadline" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label small fw-semibold">Product/Service Specifications *</label>
+                    <textarea class="form-control" id="description" name="description" rows="4" required placeholder="Provide detailed technical requirements, quality standards, warranty expectations..."></textarea>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold d-block">Assign Vendors *</label>
+                    <p class="small text-muted mb-2">Select the active vendors that will receive this RFQ invitation (Hold Ctrl to select multiple):</p>
+                    {% if vendors %}
+                        <select class="form-select" id="assigned_vendors" name="assigned_vendors" multiple required style="height: 150px;">
+                            {% for vendor in vendors %}
+                                <option value="{{ vendor._id }}">{{ vendor.company_name }} ({{ vendor.category }} &bull; Rating: {{ vendor.rating }}/5)</option>
+                            {% endfor %}
+                        </select>
+                    {% else %}
+                        <div class="alert alert-warning py-2 small mb-0">
+                            <i class="fa-solid fa-circle-exclamation me-2"></i> No active vendors found. Please register active suppliers first.
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex align-items-center gap-2 justify-content-end">
+                    <a href="{{ url_for('rfq.index') }}" class="btn btn-light border">Cancel</a>
+                    <button type="submit" class="btn btn-primary" {% if not vendors %}disabled{% endif %}>Create & Publish RFQ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

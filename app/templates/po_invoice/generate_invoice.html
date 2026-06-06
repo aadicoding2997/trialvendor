@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Generate Invoice - VendorBridge ERP{% endblock %}
+
+{% block page_header %}Create New Invoice{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card card-custom p-4">
+            <h5 class="fw-bold mb-4"><i class="fa-solid fa-receipt text-primary me-2"></i>Invoice Form</h5>
+            
+            <form action="{{ url_for('po_invoice.generate_invoice') }}" method="POST">
+                <div class="mb-4">
+                    <label for="purchase_order_id" class="form-label small fw-semibold">Select Purchase Order Reference *</label>
+                    <select class="form-select" id="purchase_order_id" name="purchase_order_id" required>
+                        <option value="">-- Select Active PO --</option>
+                        {% if pre_selected_po %}
+                            <option value="{{ pre_selected_po._id }}" data-amount="{{ pre_selected_po.amount }}" selected>
+                                {{ pre_selected_po.po_number }} - {{ pre_selected_po.vendor }} (₹{{ "{:,.2f}".format(pre_selected_po.amount) }})
+                            </option>
+                        {% endif %}
+                        {% for po in pos %}
+                            {% if not pre_selected_po or po._id != pre_selected_po._id %}
+                                <option value="{{ po._id }}" data-amount="{{ po.amount }}">
+                                    {{ po.po_number }} - {{ po.vendor }} (₹{{ "{:,.2f}".format(po.amount) }})
+                                </option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                    <div class="form-text small">Only POs that are active/sent and have no previous invoice generated are shown.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="subtotal" class="form-label small fw-semibold">Subtotal (PO Amount) (₹)</label>
+                    <input type="text" class="form-control bg-light" id="subtotal" name="subtotal" readonly required placeholder="0.00" value="{{ pre_selected_po.amount if pre_selected_po else '' }}">
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="gst" class="form-label small fw-semibold">GST Calculated (18%) (₹)</label>
+                        <input type="text" class="form-control bg-light" id="gst" readonly placeholder="0.00">
+                    </div>
+                    <div class="col-md-6 mb-4">
+                        <label for="total" class="form-label small fw-semibold">Total Amount (Inc. GST) (₹)</label>
+                        <input type="text" class="form-control bg-light fw-bold text-primary fs-5" id="total" readonly placeholder="0.00">
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 justify-content-end border-top pt-3">
+                    <a href="{{ url_for('po_invoice.index_invoice') }}" class="btn btn-light border">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Publish Invoice</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Run once on load if pre-selected PO is populated
+    document.addEventListener('DOMContentLoaded', function() {
+        const poSelect = document.getElementById('purchase_order_id');
+        if (poSelect && poSelect.value) {
+            poSelect.dispatchEvent(new Event('change'));
+        }
+    });
+</script>
+{% endblock %}

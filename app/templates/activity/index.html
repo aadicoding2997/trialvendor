@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Activity Logs - VendorBridge ERP{% endblock %}
+
+{% block page_header %}System Audit Trail{% endblock %}
+
+{% block content %}
+<div class="card card-custom p-4">
+    <!-- Header -->
+    <div class="row align-items-center g-3 mb-4">
+        <div class="col-md-4">
+            <h5 class="fw-bold mb-0">System Activity Logs</h5>
+            <p class="small text-muted mb-0">Audit history of modifications made in ERP</p>
+        </div>
+        <div class="col-md-8">
+            <form action="{{ url_for('activity.index') }}" method="GET" class="row g-2 justify-content-end">
+                <div class="col-md-5">
+                    <input type="text" name="search" class="form-control form-control-sm" placeholder="Filter by action keyword..." value="{{ search }}">
+                </div>
+                <div class="col-md-4">
+                    <input type="text" name="user_filter" class="form-control form-control-sm" placeholder="Filter by user email..." value="{{ user_filter }}">
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-sm btn-primary px-3">Filter</button>
+                    {% if search or user_filter %}
+                        <a href="{{ url_for('activity.index') }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Logs Table -->
+    {% if logs %}
+        <div class="table-responsive">
+            <table class="table table-hover table-custom mb-0 small">
+                <thead>
+                    <tr>
+                        <th style="width: 180px;">Timestamp</th>
+                        <th>User Identity</th>
+                        <th>Action Performed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                        <tr>
+                            <td class="text-muted"><i class="fa-regular fa-clock me-1"></i> {{ log.timestamp.strftime('%d %b %Y, %H:%M:%S') if log.timestamp else 'N/A' }}</td>
+                            <td><span class="badge bg-light text-dark border"><i class="fa-solid fa-user text-muted me-1"></i> {{ log.user }}</span></td>
+                            <td class="fw-semibold text-dark">{{ log.action }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="fa-solid fa-clock-rotate-left fs-2 mb-3 text-secondary"></i>
+            <h5>No Logs Logged</h5>
+            <p class="small">No system events matched your search criteria.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

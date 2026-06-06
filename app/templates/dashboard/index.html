@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - VendorBridge ERP{% endblock %}
+
+{% block page_header %}Procurement & Vendor Dashboard{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards -->
+<div class="row g-4 mb-4">
+    <!-- Stat 1: Active RFQs -->
+    <div class="col-md-3">
+        <div class="card card-custom stat-card primary p-3 h-100">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-card-title">Active RFQs</div>
+                    <div class="stat-card-value">{{ active_rfqs_count }}</div>
+                </div>
+                <div class="fs-1 text-primary opacity-50"><i class="fa-solid fa-file-waveform"></i></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Stat 2: Pending Approvals -->
+    {% if current_user.role != 'Vendor' %}
+    <div class="col-md-3">
+        <div class="card card-custom stat-card warning p-3 h-100">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-card-title">Pending Approvals</div>
+                    <div class="stat-card-value">{{ pending_approvals_count }}</div>
+                </div>
+                <div class="fs-1 text-warning opacity-50"><i class="fa-solid fa-stamp"></i></div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Stat 3: Purchase Orders -->
+    <div class="col-md-3">
+        <div class="card card-custom stat-card success p-3 h-100">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-card-title">Purchase Orders</div>
+                    <div class="stat-card-value">{{ po_count }}</div>
+                </div>
+                <div class="fs-1 text-success opacity-50"><i class="fa-solid fa-file-contract"></i></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Stat 4: Invoices Total Spent -->
+    <div class="col-md-3">
+        <div class="card card-custom stat-card danger p-3 h-100">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-card-title">{% if current_user.role == 'Vendor' %}Total Invoiced{% else %}Total Spent{% endif %}</div>
+                    <div class="stat-card-value">₹{{ "{:,.2f}".format(total_spent) }}</div>
+                </div>
+                <div class="fs-1 text-danger opacity-50"><i class="fa-solid fa-receipt"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Tables of Active Data -->
+    <div class="col-lg-8">
+        <!-- Active RFQs -->
+        <div class="card card-custom p-4 mb-4">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h5 class="fw-bold mb-0">Active RFQs</h5>
+                <a href="{{ url_for('rfq.index') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            
+            {% if active_rfqs %}
+                <div class="table-responsive">
+                    <table class="table table-hover table-custom mb-0">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Deadline</th>
+                                <th>Quantity</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rfq in active_rfqs %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">{{ rfq.title }}</div>
+                                        <div class="small text-muted">{{ rfq.description[:60] }}...</div>
+                                    </td>
+                                    <td><i class="fa-regular fa-calendar me-1"></i> {{ rfq.deadline }}</td>
+                                    <td>{{ rfq.quantity }}</td>
+                                    <td>
+                                        <span class="badge badge-custom {% if rfq.status == 'Open' %}bg-success{% elif rfq.status == 'Under Review' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                            {{ rfq.status }}
+                                        </span>
+                                    </td>
+                                    <td class="text-end">
+                                        {% if current_user.role == 'Vendor' %}
+                                            <a href="{{ url_for('quotations.portal', rfq_id=rfq._id) }}" class="btn btn-sm btn-primary">Submit Quote</a>
+                                        {% else %}
+                                            <a href="{{ url_for('rfq.detail', rfq_id=rfq._id) }}" class="btn btn-sm btn-light border">Details</a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-4 text-muted small">No active RFQs found.</div>
+            {% endif %}
+        </div>
+
+        <!-- Pending Approvals (Visible to Manager / Procurement Officer) -->
+        {% if current_user.role in ['Manager', 'Procurement Officer'] %}
+            <div class="card card-custom p-4 mb-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h5 class="fw-bold mb-0">Pending Approvals</h5>
+                    <a href="{{ url_for('approvals.index') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                
+                {% if pending_approvals %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-custom mb-0">
+                            <thead>
+                                <tr>
+                                    <th>RFQ</th>
+                                    <th>Vendor</th>
+                                    <th>Price</th>
+                                    <th>Delivery</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for appr in pending_approvals %}
+                                    <tr>
+                                        <td>{{ appr.rfq.title }}</td>
+                                        <td>{{ appr.vendor.company_name }}</td>
+                                        <td class="fw-semibold">₹{{ "{:,.2f}".format(appr.quotation.price) }}</td>
+                                        <td>{{ appr.quotation.delivery_days }} days</td>
+                                        <td class="text-end">
+                                            {% if current_user.role == 'Manager' %}
+                                                <a href="{{ url_for('approvals.review', approval_id=appr._id) }}" class="btn btn-sm btn-warning">Review</a>
+                                            {% else %}
+                                                <span class="badge bg-secondary">Awaiting Manager</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4 text-muted small">No pending approvals found.</div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <!-- Recent Purchase Orders -->
+        <div class="card card-custom p-4">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h5 class="fw-bold mb-0">Recent Purchase Orders</h5>
+                <a href="{{ url_for('po_invoice.index_po') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            
+            {% if recent_pos %}
+                <div class="table-responsive">
+                    <table class="table table-hover table-custom mb-0">
+                        <thead>
+                            <tr>
+                                <th>PO Number</th>
+                                <th>Vendor</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for po in recent_pos %}
+                                <tr>
+                                    <td class="fw-semibold text-primary">{{ po.po_number }}</td>
+                                    <td>{{ po.vendor }}</td>
+                                    <td class="fw-semibold">₹{{ "{:,.2f}".format(po.amount) }}</td>
+                                    <td>
+                                        <span class="badge badge-custom {% if po.status == 'Draft' %}bg-secondary{% elif po.status == 'Sent' %}bg-primary{% else %}bg-success{% endif %}">
+                                            {{ po.status }}
+                                        </span>
+                                    </td>
+                                    <td class="text-end">
+                                        <a href="{{ url_for('po_invoice.detail_po', po_id=po._id) }}" class="btn btn-sm btn-light border">View</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-4 text-muted small">No purchase orders found.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column: Quick Actions & Log Timeline -->
+    <div class="col-lg-4">
+        <!-- Quick Actions Card -->
+        <div class="card card-custom p-4 mb-4">
+            <h5 class="fw-bold mb-3">Quick Actions</h5>
+            <div class="d-grid gap-2">
+                {% if current_user.role == 'Procurement Officer' %}
+                    <a href="{{ url_for('rfq.create') }}" class="btn btn-primary text-start"><i class="fa-solid fa-plus me-2"></i> Create New RFQ</a>
+                    <a href="{{ url_for('vendors.index') }}?add=true" class="btn btn-outline-primary text-start"><i class="fa-solid fa-user-plus me-2"></i> Register Vendor</a>
+                {% elif current_user.role == 'Vendor' %}
+                    <a href="{{ url_for('rfq.index') }}" class="btn btn-primary text-start"><i class="fa-solid fa-clipboard-list me-2"></i> View RFQ Requests</a>
+                    <a href="{{ url_for('quotations.index') }}" class="btn btn-outline-primary text-start"><i class="fa-solid fa-tags me-2"></i> View My Quotations</a>
+                {% elif current_user.role == 'Manager' %}
+                    <a href="{{ url_for('approvals.index') }}" class="btn btn-warning text-start text-dark fw-semibold"><i class="fa-solid fa-stamp me-2"></i> Pending Approvals</a>
+                {% elif current_user.role == 'Admin' %}
+                    <a href="{{ url_for('vendors.index') }}?add=true" class="btn btn-primary text-start"><i class="fa-solid fa-plus me-2"></i> Add New Vendor</a>
+                    <a href="{{ url_for('reports.index') }}" class="btn btn-outline-primary text-start"><i class="fa-solid fa-chart-pie me-2"></i> View System Analytics</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Activity Timeline -->
+        <div class="card card-custom p-4">
+            <h5 class="fw-bold mb-3">Recent Activity Logs</h5>
+            {% if recent_logs %}
+                <ul class="list-group list-group-flush small">
+                    {% for log in recent_logs %}
+                        <li class="list-group-item px-0 border-light d-flex align-items-start gap-2">
+                            <div class="text-primary mt-1"><i class="fa-solid fa-circle-dot fs-6"></i></div>
+                            <div>
+                                <div class="fw-semibold text-dark">{{ log.action }}</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">
+                                    By: {{ log.user }} &bull; {{ log.timestamp.strftime('%d %b %Y, %H:%M') }}
+                                </div>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="text-center py-4 text-muted small">No activity logs found.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

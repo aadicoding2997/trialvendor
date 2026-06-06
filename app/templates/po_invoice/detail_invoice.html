@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Invoice Details - VendorBridge ERP{% endblock %}
+
+{% block page_header %}Invoice Details{% endblock %}
+
+{% block content %}
+<div class="mb-3 no-print">
+    <a href="{{ url_for('po_invoice.index_invoice') }}" class="text-decoration-none small fw-semibold"><i class="fa-solid fa-arrow-left me-1"></i> Back to Invoices</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <!-- PO Header & Utility Actions -->
+        <div class="d-flex align-items-center justify-content-between mb-3 no-print">
+            <h5 class="fw-bold mb-0">Invoice Audit sheet</h5>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-1" onclick="printDocument();">
+                    <i class="fa-solid fa-print"></i> Print Invoice
+                </button>
+                
+                {% if invoice.status == 'Pending' and current_user.role in ['Manager', 'Procurement Officer'] %}
+                    <form action="{{ url_for('po_invoice.pay_invoice', invoice_id=invoice._id) }}" method="POST" onsubmit="return confirm('Mark this invoice as Paid? This will record the payment and update statuses.');" class="d-inline">
+                        <button type="submit" class="btn btn-success d-flex align-items-center gap-1 fw-bold">
+                            <i class="fa-solid fa-credit-card"></i> Pay / Clear Invoice
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Printable Invoice Card -->
+        <div class="card card-custom p-5 bg-white border">
+            <!-- Header Letterhead -->
+            <div class="row mb-5 border-bottom pb-4 align-items-center">
+                <div class="col-sm-6">
+                    <h3 class="fw-bold text-dark mb-1"><i class="fa-solid fa-store text-muted me-2"></i>{{ po.vendor if po else 'Supplier' }}</h3>
+                    <span class="text-muted small">Registered Seed Vendor</span>
+                </div>
+                <div class="col-sm-6 text-sm-end">
+                    <h4 class="fw-bold text-primary mb-0">TAX INVOICE</h4>
+                    <span class="text-secondary font-monospace fw-semibold">{{ invoice.invoice_number }}</span>
+                </div>
+            </div>
+
+            <!-- Meta Data (Dates / Vendors) -->
+            <div class="row mb-5">
+                <div class="col-sm-6">
+                    <span class="text-muted small d-block mb-1">BILLED BY (SUPPLIER)</span>
+                    <strong class="text-dark">{{ po.vendor if po else 'Supplier Corp' }}</strong>
+                    <div class="small text-secondary">
+                        GSTIN: <code>Seeded Profile</code><br>
+                        Operations Division
+                    </div>
+                </div>
+                <div class="col-sm-6 text-sm-end">
+                    <span class="text-muted small d-block mb-1">BILLED TO (CLIENT)</span>
+                    <strong class="text-dark">VendorBridge Inc.</strong>
+                    <div class="small text-secondary">
+                        Sector 62, Electronic City<br>
+                        Noida, UP - 201301<br>
+                        billing@vendorbridge.com
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Specs -->
+            <div class="bg-light p-3 rounded mb-4">
+                <div class="row">
+                    <div class="col-6 col-sm-3 mb-2">
+                        <span class="text-muted small d-block">INVOICE DATE</span>
+                        <strong class="small text-dark">{{ invoice.created_at.strftime('%d %b %Y') if invoice.created_at else 'N/A' }}</strong>
+                    </div>
+                    <div class="col-6 col-sm-3 mb-2">
+                        <span class="text-muted small d-block">PO REFERENCE</span>
+                        <strong class="small text-dark">{{ po.po_number if po else 'N/A' }}</strong>
+                    </div>
+                    <div class="col-6 col-sm-3 mb-2">
+                        <span class="text-muted small d-block">DUE DATE</span>
+                        <strong class="small text-dark">Upon Receipt</strong>
+                    </div>
+                    <div class="col-6 col-sm-3 mb-2">
+                        <span class="text-muted small d-block">PAYMENT STATUS</span>
+                        <span class="badge badge-custom 
+                            {% if invoice.status == 'Paid' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                            {{ invoice.status }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table of Items -->
+            <div class="table-responsive mb-4">
+                <table class="table border">
+                    <thead class="table-light text-uppercase small fw-bold">
+                        <tr>
+                            <th>Item Description</th>
+                            <th class="text-end" style="width: 120px;">Qty</th>
+                            <th class="text-end" style="width: 160px;">Rate</th>
+                            <th class="text-end" style="width: 160px;">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-dark">{{ rfq.title if rfq else 'Procured Goods' }}</div>
+                                <div class="small text-secondary">{{ rfq.description[:120] if rfq else '' }}...</div>
+                            </td>
+                            <td class="text-end fw-semibold">{{ rfq.quantity if rfq else 1 }}</td>
+                            <td class="text-end">₹{{ "{:,.2f}".format(invoice.subtotal / (rfq.quantity if rfq else 1)) }}</td>
+                            <td class="text-end fw-semibold text-dark">₹{{ "{:,.2f}".format(invoice.subtotal) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Calculation breakdown -->
+            <div class="row justify-content-end mb-4">
+                <div class="col-sm-5 text-end">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="text-muted small">Subtotal:</span>
+                        <span class="text-dark fw-semibold">₹{{ "{:,.2f}".format(invoice.subtotal) }}</span>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="text-muted small">CGST + SGST (18%):</span>
+                        <span class="text-dark fw-semibold">₹{{ "{:,.2f}".format(invoice.gst) }}</span>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between border-top pt-2">
+                        <h5 class="fw-bold text-dark mb-0">Total Due:</h5>
+                        <h5 class="fw-bold text-primary mb-0">₹{{ "{:,.2f}".format(invoice.total) }}</h5>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Terms -->
+            <div class="border-top pt-3 small text-muted">
+                <strong>Payment Instructions:</strong> All payments are processed electronically via direct bank transfer to the supplier's account. This is an automatically generated system invoice.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

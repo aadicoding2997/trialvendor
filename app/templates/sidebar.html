@@ -1,0 +1,70 @@
+<div id="sidebar-wrapper" class="no-print">
+    <div class="sidebar-heading">
+        <i class="fa-solid fa-bridge sidebar-brand-icon"></i>
+        <span>VendorBridge</span>
+    </div>
+    <div class="sidebar-nav">
+        <!-- Dashboard (All Roles) -->
+        <a href="{{ url_for('dashboard.index') }}" class="nav-link {% if request.blueprint == 'dashboard' %}active{% endif %}">
+            <i class="fa-solid fa-chart-line"></i> Dashboard
+        </a>
+
+        <!-- Vendors (Admin, Procurement Officer, Manager) -->
+        {% if current_user.role in ['Admin', 'Procurement Officer', 'Manager'] %}
+        <a href="{{ url_for('vendors.index') }}" class="nav-link {% if request.blueprint == 'vendors' %}active{% endif %}">
+            <i class="fa-solid fa-handshake"></i> Vendors
+        </a>
+        {% endif %}
+
+        <!-- RFQs (All except maybe Admin, but Admin can view too) -->
+        <a href="{{ url_for('rfq.index') }}" class="nav-link {% if request.blueprint == 'rfq' %}active{% endif %}">
+            <i class="fa-solid fa-file-invoice-dollar"></i> RFQs
+        </a>
+
+        <!-- Quotations (Procurement Officer, Vendor, Manager) -->
+        {% if current_user.role in ['Procurement Officer', 'Vendor', 'Manager'] %}
+        <a href="{{ url_for('quotations.index') }}" class="nav-link {% if request.blueprint == 'quotations' %}active{% endif %}">
+            <i class="fa-solid fa-tags"></i> Quotations
+        </a>
+        {% endif %}
+
+        <!-- Approvals (Manager, Procurement Officer) -->
+        {% if current_user.role in ['Manager', 'Procurement Officer'] %}
+        <a href="{{ url_for('approvals.index') }}" class="nav-link {% if request.blueprint == 'approvals' %}active{% endif %}">
+            <i class="fa-solid fa-stamp"></i> Approvals
+        </a>
+        {% endif %}
+
+        <!-- Purchase Orders (Procurement Officer, Manager, Vendor) -->
+        {% if current_user.role in ['Procurement Officer', 'Manager', 'Vendor'] %}
+        <a href="{{ url_for('po_invoice.index_po') }}" class="nav-link {% if request.blueprint == 'po_invoice' and request.endpoint == 'po_invoice.index_po' %}active{% endif %}">
+            <i class="fa-solid fa-file-contract"></i> Purchase Orders
+        </a>
+        {% endif %}
+
+        <!-- Invoices (Procurement Officer, Manager, Vendor) -->
+        {% if current_user.role in ['Procurement Officer', 'Manager', 'Vendor'] %}
+        <a href="{{ url_for('po_invoice.index_invoice') }}" class="nav-link {% if request.blueprint == 'po_invoice' and request.endpoint == 'po_invoice.index_invoice' %}active{% endif %}">
+            <i class="fa-solid fa-receipt"></i> Invoices
+        </a>
+        {% endif %}
+
+        <!-- Reports (Admin, Procurement Officer, Manager) -->
+        {% if current_user.role in ['Admin', 'Procurement Officer', 'Manager'] %}
+        <a href="{{ url_for('reports.index') }}" class="nav-link {% if request.blueprint == 'reports' %}active{% endif %}">
+            <i class="fa-solid fa-chart-pie"></i> Reports
+        </a>
+        {% endif %}
+
+        <!-- Activity Logs (Admin, Procurement Officer, Manager) -->
+        {% if current_user.role in ['Admin', 'Procurement Officer', 'Manager'] %}
+        <a href="{{ url_for('activity.index') }}" class="nav-link {% if request.blueprint == 'activity' %}active{% endif %}">
+            <i class="fa-solid fa-clock-rotate-left"></i> Activity Logs
+        </a>
+        {% endif %}
+    </div>
+    <div class="sidebar-footer">
+        <div class="small text-muted">Role:</div>
+        <div class="fw-bold text-white">{{ current_user.role }}</div>
+    </div>
+</div>

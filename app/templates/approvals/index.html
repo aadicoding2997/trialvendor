@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Approvals - VendorBridge ERP{% endblock %}
+
+{% block page_header %}Procurement Approvals{% endblock %}
+
+{% block content %}
+<div class="card card-custom p-4 mb-4">
+    <h5 class="fw-bold mb-3"><i class="fa-solid fa-stamp text-primary me-2"></i>Pending Manager Decisions</h5>
+    
+    {% if pending %}
+        <div class="table-responsive">
+            <table class="table table-hover table-custom mb-0">
+                <thead>
+                    <tr>
+                        <th>RFQ Project</th>
+                        <th>Supplier</th>
+                        <th>Bid Price</th>
+                        <th>Lead Time</th>
+                        <th>Requested By</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in pending %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold text-dark">{{ p.rfq.title }}</div>
+                                <div class="small text-muted">{{ p.rfq.description[:60] }}...</div>
+                            </td>
+                            <td>
+                                <div>{{ p.vendor.company_name }}</div>
+                                <div class="small text-warning"><i class="fa-solid fa-star"></i> {{ p.vendor.rating }}/5</div>
+                            </td>
+                            <td class="fw-bold text-dark">₹{{ "{:,.2f}".format(p.quotation.price) }}</td>
+                            <td>{{ p.quotation.delivery_days }} days</td>
+                            <td class="small text-muted">{{ p.rfq.created_by }}</td>
+                            <td class="text-end">
+                                {% if current_user.role == 'Manager' %}
+                                    <a href="{{ url_for('approvals.review', approval_id=p._id) }}" class="btn btn-sm btn-warning text-dark fw-bold">
+                                        <i class="fa-solid fa-gavel"></i> Review
+                                    </a>
+                                {% else %}
+                                    <span class="badge bg-secondary">Awaiting Manager</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="text-center py-4 text-muted small">No pending approval requests found. All clear!</div>
+    {% endif %}
+</div>
+
+<div class="card card-custom p-4">
+    <h5 class="fw-bold mb-3">Approval History Log</h5>
+    
+    {% if history %}
+        <div class="table-responsive">
+            <table class="table table-hover table-custom mb-0 small">
+                <thead>
+                    <tr>
+                        <th>RFQ Project</th>
+                        <th>Supplier</th>
+                        <th>Bid Price</th>
+                        <th>Decision</th>
+                        <th>Manager Remarks</th>
+                        <th>Date Evaluated</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for h in history %}
+                        <tr>
+                            <td class="fw-semibold">{{ h.rfq.title }}</td>
+                            <td>{{ h.vendor.company_name }}</td>
+                            <td class="fw-bold text-dark">₹{{ "{:,.2f}".format(h.quotation.price) }}</td>
+                            <td>
+                                <span class="badge badge-custom {% if h.status == 'Approved' %}bg-success{% else %}bg-danger{% endif %}">
+                                    {{ h.status }}
+                                </span>
+                            </td>
+                            <td><span class="text-secondary font-monospace">{{ h.remarks or 'No remarks provided.' }}</span></td>
+                            <td class="text-muted">{{ h.timestamp.strftime('%d %b %Y, %H:%M') if h.timestamp else 'N/A' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="text-center py-4 text-muted small">No historical decisions logged yet.</div>
+    {% endif %}
+</div>
+{% endblock %}

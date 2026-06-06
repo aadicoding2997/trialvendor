@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}My Quotations - VendorBridge ERP{% endblock %}
+
+{% block page_header %}Quotations Archive{% endblock %}
+
+{% block content %}
+<div class="card card-custom p-4">
+    <!-- Header -->
+    <div class="row align-items-center g-3 mb-4">
+        <div class="col-md-7">
+            <h5 class="fw-bold mb-0">Quotations Registry</h5>
+            <p class="small text-muted mb-0">{% if current_user.role == 'Vendor' %}Track your bids and feedback{% else %}Review all active and historical quotations{% endif %}</p>
+        </div>
+        <div class="col-md-5">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                <input type="text" id="quoteSearch" class="form-control border-start-0" placeholder="Search quotations..." data-search-table="quoteTable">
+            </div>
+        </div>
+    </div>
+
+    <!-- Quotations Table -->
+    {% if quotes %}
+        <div class="table-responsive">
+            <table class="table table-hover table-custom" id="quoteTable">
+                <thead>
+                    <tr>
+                        <th>RFQ Project</th>
+                        {% if current_user.role != 'Vendor' %}
+                            <th>Supplier</th>
+                        {% endif %}
+                        <th>Bid Price</th>
+                        <th>Delivery</th>
+                        <th>Submitted On</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for q in quotes %}
+                        <tr>
+                            <td class="fw-semibold text-dark">{{ q.rfq_title }}</td>
+                            {% if current_user.role != 'Vendor' %}
+                                <td>{{ q.company_name }}</td>
+                            {% endif %}
+                            <td class="fw-bold text-dark">₹{{ "{:,.2f}".format(q.price) }}</td>
+                            <td>{{ q.delivery_days }} days</td>
+                            <td>
+                                <span class="small text-muted">{{ q.submitted_at.strftime('%d %b %Y') if q.submitted_at else 'N/A' }}</span>
+                            </td>
+                            <td>
+                                <span class="badge badge-custom 
+                                    {% if q.status == 'Submitted' %}bg-warning text-dark
+                                    {% elif q.status == 'Selected' %}bg-primary
+                                    {% elif q.status == 'Approved' %}bg-success
+                                    {% else %}bg-danger{% endif %}">
+                                    {{ q.status }}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ url_for('rfq.detail', rfq_id=q.rfq_id) }}" class="btn btn-sm btn-light border">
+                                    <i class="fa-solid fa-folder-open"></i> Project
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="fa-solid fa-tags fs-2 mb-3 text-secondary"></i>
+            <h5>No Bids Found</h5>
+            <p class="small">There are no quotes submitted in the system.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

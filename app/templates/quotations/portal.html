@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Submit Quotation - VendorBridge ERP{% endblock %}
+
+{% block page_header %}Quotation Portal{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('rfq.detail', rfq_id=rfq._id) }}" class="text-decoration-none small fw-semibold"><i class="fa-solid fa-arrow-left me-1"></i> Back to RFQ Detail</a>
+</div>
+
+<div class="row g-4">
+    <!-- Left Panel: Specs Reference -->
+    <div class="col-lg-6">
+        <div class="card card-custom p-4 bg-light border-light">
+            <h5 class="fw-bold mb-3 border-bottom pb-2">RFQ Specifications</h5>
+            <div class="mb-3">
+                <span class="small text-muted d-block">Project Title</span>
+                <strong class="text-dark">{{ rfq.title }}</strong>
+            </div>
+            <div class="row mb-3">
+                <div class="col-sm-6">
+                    <span class="small text-muted d-block">Required Quantity</span>
+                    <strong class="text-dark">{{ rfq.quantity }} units</strong>
+                </div>
+                <div class="col-sm-6">
+                    <span class="small text-muted d-block">Submission Deadline</span>
+                    <strong class="text-danger"><i class="fa-regular fa-calendar-times me-1"></i> {{ rfq.deadline }}</strong>
+                </div>
+            </div>
+            <div>
+                <span class="small text-muted d-block mb-1">Specifications</span>
+                <div class="p-3 bg-white rounded border small" style="white-space: pre-line;">{{ rfq.description }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Panel: Quotation Form -->
+    <div class="col-lg-6">
+        <div class="card card-custom p-4">
+            <h5 class="fw-bold mb-4 text-primary">
+                <i class="fa-solid fa-file-invoice-dollar me-2"></i>
+                {% if quote %}Edit Submitted Quotation{% else %}Formulate Bid Quotation{% endif %}
+            </h5>
+
+            <form action="{{ url_for('quotations.portal', rfq_id=rfq._id) }}" method="POST">
+                <div class="mb-3">
+                    <label for="price" class="form-label small fw-semibold">Total Bid Price (₹) *</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light fw-bold text-muted">₹</span>
+                        <input type="number" step="0.01" min="1" class="form-control form-control-lg fs-5" id="price" name="price" required placeholder="0.00" value="{{ quote.price if quote else '' }}">
+                    </div>
+                    <div class="form-text small">Provide the total price including any packing/loading fees. GST (18%) will be calculated automatically by the system.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="delivery_days" class="form-label small fw-semibold">Delivery Lead Time (Days) *</label>
+                    <div class="input-group">
+                        <input type="number" min="1" class="form-control" id="delivery_days" name="delivery_days" required placeholder="e.g. 7" value="{{ quote.delivery_days if quote else '' }}">
+                        <span class="input-group-text bg-light small">Calendar Days</span>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="notes" class="form-label small fw-semibold">Add remarks / warranty details / special offers</label>
+                    <textarea class="form-control" id="notes" name="notes" rows="4" placeholder="e.g. Warranty support included for 24 months. Delivery schedule starts immediately upon PO receipt...">{{ quote.notes if quote else '' }}</textarea>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg fs-6">
+                        <i class="fa-solid fa-paper-plane me-2"></i> Submit Quotation to ERP
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

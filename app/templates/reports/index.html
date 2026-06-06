@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}Reports & Analytics - VendorBridge ERP{% endblock %}
+
+{% block page_header %}Reports & System Analytics{% endblock %}
+
+{% block content %}
+<!-- KPI Stats Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card card-custom stat-card primary p-3 h-100">
+            <div class="stat-card-title">Paid Expenditures</div>
+            <div class="stat-card-value">₹{{ "{:,.2f}".format(total_spent) }}</div>
+            <div class="small text-muted mt-1">Cleared invoice total</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-custom stat-card warning p-3 h-100">
+            <div class="stat-card-title">Pending Invoices</div>
+            <div class="stat-card-value">₹{{ "{:,.2f}".format(pending_invoices_sum) }}</div>
+            <div class="small text-muted mt-1">Awaiting manager release</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-custom stat-card success p-3 h-100">
+            <div class="stat-card-title">Active Suppliers</div>
+            <div class="stat-card-value">{{ active_vendors_count }}</div>
+            <div class="small text-muted mt-1">Active registered vendors</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-custom stat-card danger p-3 h-100">
+            <div class="stat-card-title">Active RFQs</div>
+            <div class="stat-card-value">{{ active_rfqs_count }}</div>
+            <div class="small text-muted mt-1">Bids in process</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row g-4 mb-4">
+    <!-- Monthly spend Bar chart -->
+    <div class="col-lg-7">
+        <div class="card card-custom p-4 h-100">
+            <h5 class="fw-bold mb-3">Monthly Spend Trend</h5>
+            <div style="position: relative; height: 300px;">
+                <canvas id="monthlySpendChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Spend by category Pie chart -->
+    <div class="col-lg-5">
+        <div class="card card-custom p-4 h-100">
+            <h5 class="fw-bold mb-3">Procurement by Category</h5>
+            <div style="position: relative; height: 300px; display: flex; justify-content: center;">
+                <canvas id="categorySpendChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Vendor performance table -->
+<div class="card card-custom p-4">
+    <h5 class="fw-bold mb-3">Supplier Performance Directory</h5>
+    
+    {% if vendors %}
+        <div class="table-responsive">
+            <table class="table table-hover table-custom mb-0 small">
+                <thead>
+                    <tr>
+                        <th>Company Name</th>
+                        <th>Category</th>
+                        <th>Status</th>
+                        <th>Issued POs</th>
+                        <th>Total Value Invoiced</th>
+                        <th>Rating score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in vendors %}
+                        <tr>
+                            <td class="fw-semibold">{{ v.company_name }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ v.category }}</span></td>
+                            <td>
+                                <span class="badge {% if v.status == 'Active' %}bg-success{% else %}bg-danger{% endif %}">
+                                    {{ v.status }}
+                                </span>
+                            </td>
+                            <td>{{ v.po_count }} POs</td>
+                            <td class="fw-bold text-dark">₹{{ "{:,.2f}".format(v.total_invoiced) }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-1">
+                                    <span class="text-warning"><i class="fa-solid fa-star"></i></span>
+                                    <span class="fw-bold">{{ v.rating }}</span>/5
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="text-center py-4 text-muted small">No vendors available to measure.</div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 1. Monthly Spend Chart
+        const ctxMonthly = document.getElementById('monthlySpendChart').getContext('2d');
+        new Chart(ctxMonthly, {
+            type: 'bar',
+            data: {
+                labels: {{ months|tojson }},
+                datasets: [{
+                    label: 'Spent Amount (₹)',
+                    data: {{ monthly_spend|tojson }},
+                    backgroundColor: 'rgba(13, 110, 253, 0.75)',
+                    borderColor: 'rgb(13, 110, 253)',
+                    borderWidth: 1,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) { return '₹' + value.toLocaleString(); }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 2. Spend by Category Chart
+        const ctxCategory = document.getElementById('categorySpendChart').getContext('2d');
+        new Chart(ctxCategory, {
+            type: 'doughnut',
+            data: {
+                labels: {{ category_labels|tojson }},
+                datasets: [{
+                    data: {{ category_values|tojson }},
+                    backgroundColor: [
+                        '#0d6efd', // primary
+                        '#198754', // success
+                        '#ffc107', // warning
+                        '#dc3545', // danger
+                        '#6f42c1', // purple
+                        '#fd7e14'  // orange
+                    ],
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { boxWidth: 12, padding: 15 }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}
